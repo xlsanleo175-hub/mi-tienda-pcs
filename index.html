@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tienda de Componentes - Ubuntu Style</title>
+    <style>
+        /* ESTILOS CSS (Diseño) */
+        :root {
+            --primary: #E95420; /* Naranja Ubuntu */
+            --dark: #333333;
+            --light: #f5f5f5;
+        }
+
+        body {
+            font-family: 'Ubuntu', sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: var(--light);
+            color: var(--dark);
+        }
+
+        header {
+            background-color: var(--dark);
+            color: white;
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        h1 { margin: 0; font-size: 1.5rem; }
+
+        .container {
+            max-width: 1200px;
+            margin: 20px auto;
+            padding: 0 20px;
+        }
+
+        /* Panel de Administración */
+        .admin-panel {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+            border-left: 5px solid var(--primary);
+        }
+
+        .form-group {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 10px;
+        }
+
+        input {
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+
+        button {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.3s;
+        }
+
+        button:hover { background-color: #c03d12; }
+        
+        button.delete-btn {
+            background-color: #dc3545;
+            margin-top: 10px;
+            width: 100%;
+        }
+
+        /* Grid de Productos */
+        .products-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 20px;
+        }
+
+        .product-card {
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            transition: transform 0.2s;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .product-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .product-image {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+            background-color: #eee;
+        }
+
+        .product-info {
+            padding: 15px;
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .price {
+            font-size: 1.2em;
+            color: var(--primary);
+            font-weight: bold;
+            margin: 10px 0;
+        }
+
+        /* Carrito flotante */
+        #cart-status {
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>🖥️ Componentes Ubuntu Store</h1>
+        <div id="cart-status">🛒 Carrito: 0 items ($0)</div>
+    </header>
+
+    <div class="container">
+        
+        <div class="admin-panel">
+            <h3>➕ Añadir Nuevo Componente</h3>
+            <p><small>Los productos que añadas aquí se guardarán aunque cierres la página.</small></p>
+            <div class="form-group">
+                <input type="text" id="prod-name" placeholder="Nombre (ej. RTX 4090)">
+                <input type="number" id="prod-price" placeholder="Precio ($)">
+                <input type="text" id="prod-img" placeholder="URL de Imagen (o dejar vacío)">
+                <button onclick="addProduct()">Guardar Producto</button>
+            </div>
+            <br>
+            <button onclick="resetStore()" style="background-color: #555; font-size: 0.8rem;">⚠️ Reiniciar Tienda a Fábrica</button>
+        </div>
+
+        <h2>Catálogo Disponible</h2>
+        <div class="products-grid" id="products-container">
+            </div>
+    </div>
+
+    <script>
+        /* LOGICA JAVASCRIPT */
+
+        // 1. Datos iniciales (si es la primera vez que se abre)
+        const defaultProducts = [
+            { id: 1, name: "Procesador Intel i9", price: 500, img: "https://placehold.co/300x200/png?text=Intel+i9" },
+            { id: 2, name: "Tarjeta Gráfica RTX 4070", price: 800, img: "https://placehold.co/300x200/png?text=RTX+4070" },
+            { id: 3, name: "Memoria RAM 32GB RGB", price: 120, img: "https://placehold.co/300x200/png?text=RAM+32GB" },
+            { id: 4, name: "SSD NVMe 2TB", price: 150, img: "https://placehold.co/300x200/png?text=SSD+2TB" }
+        ];
+
+        // Estado del carrito
+        let cart = [];
+
+        // 2. Función para Cargar Productos
+        function loadProducts() {
+            // Intentar leer de LocalStorage
+            let storedProducts = localStorage.getItem('myPCStore_products');
+            
+            if (!storedProducts) {
+                // Si no hay nada guardado, usamos los por defecto y guardamos
+                localStorage.setItem('myPCStore_products', JSON.stringify(defaultProducts));
+                return defaultProducts;
+            } else {
+                return JSON.parse(storedProducts);
+            }
+        }
+
+        // 3. Renderizar (Dibujar) los productos en la pantalla
+        function render() {
+            const products = loadProducts();
+            const container = document.getElementById('products-container');
+            container.innerHTML = ''; // Limpiar
+
+            products.forEach(product => {
+                const card = document.createElement('div');
+                card.className = 'product-card';
+                
+                // Si no hay imagen, poner una por defecto
+                const imgUrl = product.img || "https://placehold.co/300x200/png?text=Sin+Imagen";
+
+                card.innerHTML = `
+                    <img src="${imgUrl}" class="product-image" alt="${product.name}">
+                    <div class="product-info">
+                        <h3>${product.name}</h3>
+                        <div class="price">$${product.price}</div>
+                        <button onclick="addToCart(${product.price})">Añadir al Carrito</button>
+                        <button onclick="deleteProduct(${product.id})" class="delete-btn">Eliminar</button>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        // 4. Función para añadir nuevo producto (ADMIN)
+        function addProduct() {
+            const name = document.getElementById('prod-name').value;
+            const price = document.getElementById('prod-price').value;
+            const img = document.getElementById('prod-img').value;
+
+            if (name && price) {
+                let products = loadProducts();
+                
+                const newProduct = {
+                    id: Date.now(), // ID único basado en el tiempo
+                    name: name,
+                    price: parseFloat(price),
+                    img: img
+                };
+
+                products.push(newProduct);
+                // GUARDAR EN LOCALSTORAGE (PERSISTENCIA)
+                localStorage.setItem('myPCStore_products', JSON.stringify(products));
+                
+                // Limpiar inputs y recargar
+                document.getElementById('prod-name').value = '';
+                document.getElementById('prod-price').value = '';
+                document.getElementById('prod-img').value = '';
+                render();
+                alert("Producto guardado correctamente.");
+            } else {
+                alert("Por favor ingresa nombre y precio.");
+            }
+        }
+
+        // 5. Función para eliminar producto
+        function deleteProduct(id) {
+            if(confirm("¿Seguro que quieres eliminar este componente permanentemente?")) {
+                let products = loadProducts();
+                products = products.filter(p => p.id !== id);
+                localStorage.setItem('myPCStore_products', JSON.stringify(products));
+                render();
+            }
+        }
+
+        // 6. Lógica simple del carrito
+        function addToCart(price) {
+            cart.push(price);
+            updateCartDisplay();
+        }
+
+        function updateCartDisplay() {
+            const total = cart.reduce((a, b) => a + b, 0);
+            document.getElementById('cart-status').innerText = `🛒 Carrito: ${cart.length} items ($${total})`;
+        }
+
+        // 7. Reiniciar todo (Borrar LocalStorage)
+        function resetStore() {
+            if(confirm("Esto borrará todos los productos personalizados. ¿Continuar?")) {
+                localStorage.removeItem('myPCStore_products');
+                location.reload();
+            }
+        }
+
+        // Iniciar app
+        render();
+    </script>
+</body>
+</html>
